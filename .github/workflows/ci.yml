@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest -q
+      - name: The README results must match the saved answers
+        run: uv run python -m evals.report && git diff --exit-code README.md
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t gateway .
+      - name: The image starts and answers
+        run: |
+          docker run -d -p 8000:8000 -e GATEWAY_API_KEYS=ci:0123456789abcdef \
+            -e PROVIDER_BASE_URL=http://127.0.0.1:9/v1 -e SMALL_MODEL=s -e LARGE_MODEL=l gateway
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS localhost:8000/healthz
+          curl -fsS localhost:8000/ | grep -q "LLM Routing Gateway"

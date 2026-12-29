@@ -1,0 +1,68 @@
+# Runs the models over the evaluation questions, split across machines.
+# Worst case with the defaults: 13 jobs x 60 minutes = 780 minutes.
+name: Collect evaluation answers
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Questions per dataset (0 = all)
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { size: 1.5b, shard: 0/2 }
+          - { size: 1.5b, shard: 1/2 }
+          - { size: 3b, shard: 0/3 }
+          - { size: 3b, shard: 1/3 }
+          - { size: 3b, shard: 2/3 }
+          - { size: 7b, shard: 0/8 }
+          - { size: 7b, shard: 1/8 }
+          - { size: 7b, shard: 2/8 }
+          - { size: 7b, shard: 3/8 }
+          - { size: 7b, shard: 4/8 }
+          - { size: 7b, shard: 5/8 }
+          - { size: 7b, shard: 6/8 }
+          - { size: 7b, shard: 7/8 }
+    env:
+      SIZE: ${{ matrix.job.size }}
+      SHARD: ${{ matrix.job.shard }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Download llama.cpp and the model, and check both
+        run: |
+          mkdir -p ../llama ../models && cd ../models
+          curl -fsSL -o ../llama.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13805/llama-b13805-bin-ubuntu-x64.tar.gz
+          echo "6c2631f792b1e86b9da1f8b9863b8013029a0a435f6091ce5f2c0c598261fad4  ../llama.tar.gz" | sha256sum -c
+          tar xzf ../llama.tar.gz -C ../llama
+          grep "2.5-$SIZE-" "$GITHUB_WORKSPACE/evals/models.sha256" > sums
+          while read -r _ file; do
+            curl -fsSL --retry 3 -O "https://huggingface.co/Qwen/Qwen2.5-${SIZE^^}-Instruct-GGUF/resolve/main/$file"
+          done < sums
+          sha256sum -c sums
+      - name: Collect answers
+        timeout-minutes: 52
+        run: |
+          uv sync --frozen
+          server=$(realpath "$(find ../llama -name llama-server -type f)")
+          extra=(); [ "$LIMIT" != 0 ] && extra+=(--limit "$LIMIT")
+          [ "$SIZE" = 1.5b ] && extra+=(--resample 4)
+          time uv run python -u -m evals.collect --server "$server" --models ../models \
+            --sizes "$SIZE" --shard "$SHARD" --out out "${extra[@]}"
+      - name: Name the artifact
+        if: always()
+        run: echo "NAME=answers-$SIZE-${SHARD%/*}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ env.NAME }}
+          path: out
+          retention-days: 7

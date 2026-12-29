@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LLM Routing Gateway</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>LLM Routing Gateway</h1>
+        <p>
+          Each question goes to a small model first. If the probabilities it gave its own words look
+          shaky, a larger model answers instead.
+        </p>
+      </header>
+
+      <form id="key-form" class="row">
+        <label for="key">Access key</label>
+        <input id="key" type="password" autocomplete="off" />
+        <button>Connect</button>
+        <span id="key-status" role="status"></span>
+      </form>
+
+      <section id="try" hidden>
+        <h2>Try it</h2>
+        <form id="ask-form">
+          <label for="question">Question</label>
+          <textarea id="question" rows="3" maxlength="8000">Who wrote The Old Man and the Sea?</textarea>
+          <button id="ask">Ask</button>
+        </form>
+        <p id="answer" aria-live="polite"></p>
+        <p id="verdict" class="soft"></p>
+      </section>
+
+      <section id="live" hidden>
+        <h2>Last 7 days</h2>
+        <div id="tiles" class="tiles"></div>
+        <p id="notes" class="soft"></p>
+        <h2>Recent requests</h2>
+        <div class="scroll"><table id="requests"></table></div>
+        <p class="soft">Questions and answers are never stored.</p>
+      </section>
+
+      <section>
+        <h2>Does the routing work?</h2>
+        <p id="eval-intro"></p>
+        <div class="scroll"><table id="results"></table></div>
+        <p id="eval-note" class="soft"></p>
+      </section>
+    </main>
+  </body>
+</html>

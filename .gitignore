@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.db
+*.db-*
+node_modules/
+dashboard/dist/
+.pytest_cache/
+.ruff_cache/
+evals/.cache/
+*.egg-info/

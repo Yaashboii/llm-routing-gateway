@@ -1,0 +1,32 @@
+# Render Blueprint. `plan: free` must stay: without it Render picks a paid plan.
+services:
+  - type: web
+    name: llm-routing-gateway
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: GATEWAY_API_KEYS
+        sync: false
+      - key: PROVIDER_API_KEY
+        sync: false
+      - key: PROVIDER_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: SMALL_MODEL
+        value: liquid/lfm-3-1.7b:free
+      - key: LARGE_MODEL
+        value: z-ai/glm-5.3:free
+      - key: SMALL_PRICE_IN
+        value: "0.08"
+      - key: SMALL_PRICE_OUT
+        value: "0.20"
+      - key: LARGE_PRICE_IN
+        value: "0.45"
+      - key: LARGE_PRICE_OUT
+        value: "2.00"
+      - key: PRICES_NOTE
+        value: Costs use list prices. The demo itself runs on free models.
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.8"
+      - key: DAILY_BUDGET_USD
+        value: "0.50"

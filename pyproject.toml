@@ -1,0 +1,21 @@
+[project]
+name = "llm-routing-gateway"
+version = "0.1.0"
+description = "Routes each question to a small LLM first and escalates when token probabilities look unreliable."
+requires-python = ">=3.12"
+dependencies = ["fastapi", "httpx", "uvicorn"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+evals = ["matplotlib", "numpy"]
+
+[tool.uv]
+package = false
+default-groups = ["dev", "evals"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100

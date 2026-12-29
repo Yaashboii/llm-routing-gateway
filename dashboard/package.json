@@ -1,0 +1,11 @@
+{
+  "name": "gateway-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node build.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

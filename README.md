@@ -3,6 +3,10 @@
 An API that sits between an app and two LLMs. Each question goes to a small, cheap model first. If
 the probabilities the model gave its own words look shaky, a larger model answers instead.
 
+**Live demo:** https://llm-routing-gateway.onrender.com (the first visit can take a minute to wake it up).
+The results are open to everyone. Asking questions needs an access key, because the free models allow only
+about 50 calls a day. Open an issue to request one.
+
 It never asks a model how sure it is. An earlier class study found that stated confidence is
 unreliable: on MMLU, 7B models claimed maximum confidence on about 99% of answers and got about 63%
 right.

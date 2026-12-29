@@ -22,6 +22,7 @@ class Completion:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     finish_reason: str = "stop"
+    model: str = ""  # the model that really answered, if the provider used a backup
 
 
 @dataclass
@@ -33,6 +34,7 @@ class Chunk:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     finish_reason: str | None = None
+    model: str = ""
 
 
 @dataclass(frozen=True)
@@ -163,6 +165,7 @@ def parse_chunk(data: dict) -> Chunk:
     chunk = Chunk(
         prompt_tokens=usage.get("prompt_tokens") or 0,
         completion_tokens=usage.get("completion_tokens") or 0,
+        model=data.get("model") or "",
     )
     for choice in data.get("choices") or []:
         text = (choice.get("delta") or {}).get("content") or ""
@@ -180,6 +183,7 @@ def add_chunk(done: Completion, chunk: Chunk) -> None:
     done.prompt_tokens = chunk.prompt_tokens or done.prompt_tokens
     done.completion_tokens = chunk.completion_tokens or done.completion_tokens
     done.finish_reason = chunk.finish_reason or done.finish_reason
+    done.model = chunk.model or done.model
 
 
 async def collect(chunks: AsyncIterator[Chunk]) -> Completion:

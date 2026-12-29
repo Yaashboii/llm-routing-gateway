@@ -163,6 +163,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         def about() -> dict:
             return {
                 "route": outcome.route,
+                "model": outcome.model,
                 "confidence": outcome.confidence,
                 "escalated": outcome.escalated,
                 "cached": bool(cached),

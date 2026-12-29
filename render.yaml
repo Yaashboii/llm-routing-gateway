@@ -25,10 +25,14 @@ services:
       - key: LARGE_PRICE_OUT
         value: "2.00"
       - key: PRICES_NOTE
-        value: Costs use list prices. The demo itself runs on free models.
+        value: Costs use list prices. The demo itself runs on free models, and large-model answers are priced as GLM 5.3 even when a free backup answers.
       # Both models always reason first, and those hidden tokens count against the limit.
       - key: LARGE_EXTRA_BODY
-        value: '{"reasoning": {"effort": "low"}}'
+        # Free models are often busy. OpenRouter tries these in order.
+        value: '{"reasoning": {"effort": "low"}, "models": ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-lightning:free"]}'
+      - key: SMALL_EXTRA_BODY
+        # A small model still thinking after 1024 tokens is not going to be confident.
+        value: '{"max_tokens": 1024}'
       - key: MAX_TOKENS
         value: "2048"
       - key: CONFIDENCE_THRESHOLD

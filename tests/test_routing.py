@@ -159,3 +159,8 @@ def test_errors_name_the_model_and_status():
     resp, _ = ask(Fake(small={"words": [], "thinking": 5}, large={"status": 404}))
     assert resp.status_code == 502
     assert "large: HTTP 404" in resp.json()["detail"]
+
+
+def test_reports_the_backup_model_that_answered():
+    resp, row = ask(Fake(small={"prob": 0.5}, large={"answered_by": "backup"}))
+    assert resp.json()["model"] == row["model"] == resp.json()["gateway"]["model"] == "backup"

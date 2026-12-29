@@ -42,6 +42,8 @@ class _Body(httpx.AsyncByteStream):
     async def __aiter__(self):
         words = self.plan.get("words", [f"{self.model} ", "answer"])
         prob = self.plan.get("prob", 0.95)
+        if self.plan.get("answered_by"):
+            yield self._line({"model": self.plan["answered_by"], "choices": []})
         for _ in range(self.plan.get("thinking", 0)):
             # Hidden reasoning: no visible text, and tokens the model was unsure about.
             hidden = {"content": [{"token": "hm", "logprob": -5.0}]}

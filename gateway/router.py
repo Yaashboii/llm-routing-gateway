@@ -100,6 +100,7 @@ class Router:
         try:
             async for chunk in _timed(self.large.stream(*args, force=not small_ok), o):
                 add_chunk(o.large, chunk)
+                o.model = o.large.model or o.model
                 if chunk.text:
                     o.text += chunk.text
                     yield chunk.text

@@ -44,6 +44,7 @@ interface Evaluation {
 }
 interface About {
   route: string;
+  model: string | null;
   confidence: number | null;
   cached: boolean;
   error: string | null;
@@ -185,7 +186,7 @@ async function ask(question: string): Promise<void> {
         const g = chunk.gateway;
         const score = g.confidence === null ? "none" : g.confidence.toFixed(3);
         verdict.textContent =
-          `${ROUTES[g.route] ?? g.route}${g.cached ? ", from cache" : ""}. ` +
+          `${ROUTES[g.route] ?? g.route}${g.cached ? ", from cache" : ""}. Answered by ${g.model}. ` +
           `Small model's confidence: ${score}. Took ${ms(g.latency_ms)}.` +
           (g.error ? ` Problem: ${g.error}.` : "");
       }

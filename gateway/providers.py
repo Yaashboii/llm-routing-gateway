@@ -80,6 +80,7 @@ class Provider:
         config: ModelConfig,
         client: httpx.AsyncClient,
         timeout: float = 60.0,
+        idle: float = 15.0,
         retries: int = 1,
         backoff: float = 0.3,
         breaker: Breaker | None = None,
@@ -87,6 +88,7 @@ class Provider:
         self.config = config
         self.client = client
         self.timeout = httpx.Timeout(timeout, connect=5.0)
+        self.total, self.idle = timeout, idle
         self.retries = retries
         self.backoff = backoff
         self.breaker = breaker or Breaker()
@@ -100,7 +102,8 @@ class Provider:
         for attempt in range(self.retries + 1):
             started = False
             try:
-                async for chunk in self._attempt(messages, max_tokens, temperature):
+                attempt_chunks = self._attempt(messages, max_tokens, temperature)
+                async for chunk in self._with_deadline(attempt_chunks):
                     started = True
                     yield chunk
                 self.breaker.record(True)
@@ -118,6 +121,26 @@ class Provider:
         self, messages: list[dict], max_tokens: int, temperature: float, force=False
     ):
         return await collect(self.stream(messages, max_tokens, temperature, force))
+
+    async def _with_deadline(self, chunks):
+        """Limit the wait for each chunk and for the whole answer.
+
+        httpx's read timeout is not enough: providers send keep-alive lines while a request
+        is queued, and each one resets it, so a stuck request could wait forever. A timeout
+        is not retried, because the user has already waited and another model may be free."""
+        end = time.monotonic() + self.total
+        try:
+            while True:
+                wait = min(self.idle, end - time.monotonic())
+                try:
+                    chunk = await asyncio.wait_for(anext(chunks), max(wait, 0.001))
+                except StopAsyncIteration:
+                    return
+                except TimeoutError:
+                    raise _Permanent("timed out") from None
+                yield chunk
+        finally:
+            await chunks.aclose()
 
     async def _attempt(self, messages, max_tokens, temperature) -> AsyncIterator[Chunk]:
         cfg = self.config

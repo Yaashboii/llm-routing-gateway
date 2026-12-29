@@ -42,7 +42,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     limits = httpx.Limits(max_connections=200, max_keepalive_connections=50)
     client = httpx.AsyncClient(transport=transport, limits=limits)
     small, large = (
-        Provider(m, client, timeout=settings.timeout_s, retries=settings.retries)
+        Provider(m, client, settings.timeout_s, settings.idle_timeout_s, settings.retries)
         for m in (settings.small, settings.large)
     )
     router = Router(small, large, settings.threshold, settings.signal, settings.hold_tokens)

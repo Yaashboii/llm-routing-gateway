@@ -46,7 +46,7 @@ async def run(size: str, questions: list[dict], out: Path, sample: int, temperat
     async with httpx.AsyncClient() as client:
         await wait_ready(client)
         config = ModelConfig(size, f"http://127.0.0.1:{PORT}/v1", logprobs=True)
-        provider = Provider(config, client, timeout=300)
+        provider = Provider(config, client, timeout=300, idle=300)
         gate = asyncio.Semaphore(SLOTS)
         with out.open("a", encoding="utf-8") as f:
 

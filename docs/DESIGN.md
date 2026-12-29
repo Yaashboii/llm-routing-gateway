@@ -62,6 +62,15 @@ no matter what. If the small model had just recovered when the large one went do
 returned errors although a healthy model was available. Now the breaker only skips a provider when
 there is something else to try.
 
+**Three problems only the live deployment showed.** Local fake models had hidden all of them.
+
+- Some models always write hidden reasoning first, and it counts against the token limit. The small
+  model could spend its whole limit thinking and return nothing. An empty answer escalates, and hidden
+  tokens never count toward confidence.
+- Free models are often rate limited, so the large model has free backups.
+- A queued request kept sending keep-alive lines, which reset the HTTP read timeout, so it never timed
+  out. Timeouts now measure progress on the answer, not network activity.
+
 ## 5. Caching
 
 Only exact repeats are cached: same caller, messages, token limit, and temperature 0. Semantic

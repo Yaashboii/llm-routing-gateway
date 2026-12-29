@@ -42,6 +42,9 @@ class _Body(httpx.AsyncByteStream):
     async def __aiter__(self):
         words = self.plan.get("words", [f"{self.model} ", "answer"])
         prob = self.plan.get("prob", 0.95)
+        while self.plan.get("stuck"):  # queued forever, but sending keep-alives
+            yield b": PROCESSING\n\n"
+            await asyncio.sleep(0.01)
         if self.plan.get("answered_by"):
             yield self._line({"model": self.plan["answered_by"], "choices": []})
         for _ in range(self.plan.get("thinking", 0)):

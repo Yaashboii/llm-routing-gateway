@@ -164,3 +164,17 @@ def test_errors_name_the_model_and_status():
 def test_reports_the_backup_model_that_answered():
     resp, row = ask(Fake(small={"prob": 0.5}, large={"answered_by": "backup"}))
     assert resp.json()["model"] == row["model"] == resp.json()["gateway"]["model"] == "backup"
+
+
+def test_keep_alives_do_not_hide_a_stuck_provider():
+    """Seen live: a queued request kept sending keep-alive lines and never timed out."""
+    stuck = Fake(small={"prob": 0.5}, large={"stuck": True})
+    resp, row = ask(stuck, idle_timeout_s=0.2, retries=2)
+    assert resp.json()["choices"][0]["message"]["content"] == "small answer"
+    assert (row["route"], stuck.calls) == ("large_failed", ["small", "large"])
+
+
+def test_whole_answer_has_a_deadline():
+    slow = {"stuck": True}
+    resp, _ = ask(Fake(small=slow, large=slow), timeout_s=0.2)
+    assert (resp.status_code, "timed out" in resp.json()["detail"]) == (502, True)

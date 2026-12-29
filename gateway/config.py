@@ -19,7 +19,8 @@ class Settings:
     rate_per_minute: int = 10
     max_tokens: int = 512
     max_prompt_chars: int = 8000
-    timeout_s: float = 60.0
+    timeout_s: float = 60.0  # for a whole answer
+    idle_timeout_s: float = 15.0  # without any progress
     retries: int = 1
     cache_items: int = 500
     db_path: str = "gateway.db"
@@ -70,6 +71,7 @@ def from_env(env=os.environ) -> Settings:
         max_tokens=number("MAX_TOKENS", 512, int),
         max_prompt_chars=number("MAX_PROMPT_CHARS", 8000, int),
         timeout_s=number("TIMEOUT_S", 60),
+        idle_timeout_s=number("IDLE_TIMEOUT_S", 15),
         retries=number("RETRIES", 1, int),
         cache_items=int(env.get("CACHE_ITEMS") or 500),
         db_path=env.get("DB_PATH") or "gateway.db",

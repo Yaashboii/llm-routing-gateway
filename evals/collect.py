@@ -60,7 +60,9 @@ async def run(size: str, questions: list[dict], out: Path, sample: int, temperat
                     "sample": sample,
                     "correct": grade(q["dataset"], a.text, q["gold"]),
                     "text": a.text,
-                    "logprobs": [round(x, 4) for x in a.logprobs],
+                    # Full precision matters: rounded to 4 decimals, most confident
+                    # multiple-choice answers tie at exactly 1.0 and cannot be ranked.
+                    "logprobs": a.logprobs,
                     "prompt_tokens": a.prompt_tokens,
                     "completion_tokens": a.completion_tokens,
                     "finish_reason": a.finish_reason,
@@ -79,12 +81,15 @@ def main():
     args.add_argument("--models", required=True)
     args.add_argument("--sizes", nargs="+", default=["1.5b", "3b", "7b"])
     args.add_argument("--limit", type=int, help="questions per dataset, for a quick check")
+    args.add_argument("--datasets", nargs="+", help="only these datasets")
     args.add_argument("--shard", help="PART/PARTS, to split the work across machines")
     args.add_argument("--out", default=str(DATA))
     args.add_argument("--resample", type=int, default=0, help="extra TriviaQA samples at T=0.7")
     a = args.parse_args()
     Path(a.out).mkdir(parents=True, exist_ok=True)
     questions = load(DATA / "questions.jsonl")
+    if a.datasets:
+        questions = [q for q in questions if q["dataset"] in a.datasets]
     if a.limit:
         names = dict.fromkeys(q["dataset"] for q in questions)
         questions = [

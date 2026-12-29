@@ -166,6 +166,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
                 "confidence": outcome.confidence,
                 "escalated": outcome.escalated,
                 "cached": bool(cached),
+                "error": outcome.error,
                 "cost_usd": 0.0 if cached else router.cost(outcome),
                 "latency_ms": _ms(started),
             }
@@ -174,7 +175,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             try:
                 text = "".join([t async for t in pieces()])
             except ProviderError:
-                raise HTTPException(502, "No model could answer, try again shortly") from None
+                raise HTTPException(502, f"No model could answer ({outcome.error})") from None
             message = {"role": "assistant", "content": text}
             prompt = outcome.small.prompt_tokens + outcome.large.prompt_tokens
             completion = outcome.small.completion_tokens + outcome.large.completion_tokens
@@ -226,7 +227,7 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
         try:
             first = await anext(source)
         except ProviderError:
-            raise HTTPException(502, "No model could answer, try again shortly") from None
+            raise HTTPException(502, f"No model could answer ({outcome.error})") from None
         except asyncio.CancelledError:
             await source.aclose()
             raise

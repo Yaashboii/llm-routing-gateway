@@ -22,6 +22,7 @@ class Outcome:
     large: Completion = field(default_factory=Completion)
     text: str = ""
     finish_reason: str = "stop"
+    error: str | None = None  # why a model was not used, if one failed
     provider_s: float = 0.0  # time spent waiting on providers
 
     @property
@@ -76,7 +77,8 @@ class Router:
                     o.text += held
                     yield held
                     held = ""
-        except ProviderError:
+        except ProviderError as err:
+            o.error = str(err)
             if shown:
                 o.route = "failed"
                 raise  # the user has already read part of this answer
@@ -102,9 +104,12 @@ class Router:
                     o.text += chunk.text
                     yield chunk.text
             if not o.text:
-                raise ProviderError("the large model returned no text")
+                raise ProviderError(
+                    f"{self.large.config.model}: no text, finish reason {o.large.finish_reason}"
+                )
             o.finish_reason = o.large.finish_reason
-        except ProviderError:
+        except ProviderError as err:
+            o.error = str(err)
             # A finished small answer beats an error, unless large text was already shown.
             if small_skipped and not o.text:
                 # The breaker skipped the small model, but it may be back: try it for real.

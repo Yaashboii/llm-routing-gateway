@@ -46,6 +46,7 @@ interface About {
   route: string;
   confidence: number | null;
   cached: boolean;
+  error: string | null;
   latency_ms: number;
 }
 
@@ -185,7 +186,8 @@ async function ask(question: string): Promise<void> {
         const score = g.confidence === null ? "none" : g.confidence.toFixed(3);
         verdict.textContent =
           `${ROUTES[g.route] ?? g.route}${g.cached ? ", from cache" : ""}. ` +
-          `Small model's confidence: ${score}. Took ${ms(g.latency_ms)}.`;
+          `Small model's confidence: ${score}. Took ${ms(g.latency_ms)}.` +
+          (g.error ? ` Problem: ${g.error}.` : "");
       }
     }
   }

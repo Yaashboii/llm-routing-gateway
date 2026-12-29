@@ -141,3 +141,21 @@ def test_recovered_large_model_is_used_when_small_is_down():
     app = create_app(settings(), Fake(small={"connect_error": True}))
     trip(app.state.large)
     assert ask(None, app=app)[1]["route"] == "small_failed"
+
+
+def test_hidden_reasoning_does_not_change_confidence():
+    _, row = ask(Fake(small={"prob": 0.95, "thinking": 5}))
+    assert row["confidence"] == pytest.approx(0.95)
+
+
+def test_small_model_that_only_reasons_escalates():
+    """Seen live: the small model spent its whole token limit thinking."""
+    resp, row = ask(Fake(small={"words": [], "thinking": 5}))
+    assert row["route"] == "escalated"
+    assert resp.json()["choices"][0]["message"]["content"] == "large answer"
+
+
+def test_errors_name_the_model_and_status():
+    resp, _ = ask(Fake(small={"words": [], "thinking": 5}, large={"status": 404}))
+    assert resp.status_code == 502
+    assert "large: HTTP 404" in resp.json()["detail"]

@@ -107,7 +107,9 @@ class Provider:
                 retryable = not isinstance(err, _Permanent)
                 if started or not retryable or attempt == self.retries:
                     self.breaker.record(False)
-                    raise ProviderError(f"{self.config.model}: {type(err).__name__}") from err
+                    # Our own messages are safe to show. Library errors may contain URLs.
+                    why = str(err) if isinstance(err, ProviderError) else type(err).__name__
+                    raise ProviderError(f"{self.config.model}: {why}") from err
                 await asyncio.sleep(self.backoff * 2**attempt)
 
     async def complete(
@@ -163,10 +165,12 @@ def parse_chunk(data: dict) -> Chunk:
         completion_tokens=usage.get("completion_tokens") or 0,
     )
     for choice in data.get("choices") or []:
-        chunk.text += (choice.get("delta") or {}).get("content") or ""
+        text = (choice.get("delta") or {}).get("content") or ""
+        chunk.text += text
         chunk.finish_reason = choice.get("finish_reason") or chunk.finish_reason
         tokens = (choice.get("logprobs") or {}).get("content") or []
-        chunk.logprobs += [t["logprob"] for t in tokens]
+        # Reasoning models also stream hidden thinking. Only words the user sees count.
+        chunk.logprobs += [t["logprob"] for t in tokens] if text else []
     return chunk
 
 

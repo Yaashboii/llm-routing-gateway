@@ -26,6 +26,11 @@ services:
         value: "2.00"
       - key: PRICES_NOTE
         value: Costs use list prices. The demo itself runs on free models.
+      # Both models always reason first, and those hidden tokens count against the limit.
+      - key: LARGE_EXTRA_BODY
+        value: '{"reasoning": {"effort": "low"}}'
+      - key: MAX_TOKENS
+        value: "2048"
       - key: CONFIDENCE_THRESHOLD
         value: "0.8"
       - key: DAILY_BUDGET_USD

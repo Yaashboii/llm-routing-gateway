@@ -42,6 +42,11 @@ class _Body(httpx.AsyncByteStream):
     async def __aiter__(self):
         words = self.plan.get("words", [f"{self.model} ", "answer"])
         prob = self.plan.get("prob", 0.95)
+        for _ in range(self.plan.get("thinking", 0)):
+            # Hidden reasoning: no visible text, and tokens the model was unsure about.
+            hidden = {"content": [{"token": "hm", "logprob": -5.0}]}
+            choice = {"delta": {"content": "", "reasoning": "hm"}, "logprobs": hidden}
+            yield self._line({"choices": [choice]})
         for i, word in enumerate(words):
             if self.plan.get("die_after") == i:
                 raise httpx.ReadError("connection lost")

@@ -84,7 +84,7 @@ def signals(small, questions, tune, resamples):
     }
     x = np.array([features(r, q) for r, q in zip(small, questions)])
     out["trained classifier"] = fit_logistic(x[tune], correct[tune].astype(float))(x)
-    if resamples:
+    if resamples and all(len(resamples.get(r["id"], [])) == 4 for r in small):
         agree = []
         for r in small:
             others = resamples.get(r["id"], [])

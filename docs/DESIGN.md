@@ -16,6 +16,16 @@ A multiple-choice answer has one token to read a probability from. A sentence ha
 - **Trained classifier:** logistic regression on the signals above, fitted on the tuning half.
 - **Question length only:** a baseline that never looks at the answer.
 
+**Result.** The mean was the best general choice. Agreement did worse on TriviaQA (AUROC 0.720 against
+0.806) and cost five times as many calls. The classifier won only on GSM8K. All signals share a limit:
+they predict whether the small model is wrong, not whether the large model would be right. Routing needs
+the second. A better router would be trained on that directly.
+
+**A measurement bug worth knowing about.** The first run saved log-probabilities rounded to four
+decimals. That made 87% of the 3B model's ARC answers tie at exactly 1.0, so the router could not rank
+them and a 30% threshold escalated 12.5%. The mismatch gave it away. ARC and MMLU were collected again at
+full precision. Some ties remain because the model server works in 32-bit numbers.
+
 The gateway uses the mean by default. `CONFIDENCE_SIGNAL=min` switches it.
 
 If a provider returns no log-probabilities, confidence is unknown and the request escalates.
@@ -27,7 +37,8 @@ scored. If it passes, it is sent. If not, the large model's answer is streamed a
 
 The cost is that the first word appears only when the small model has finished. `HOLD_TOKENS=N`
 scores the first N tokens instead and streams the rest. It shows text sooner and stops paying for
-answers it will reject, but judges on less, and a provider failure after token N can no longer be
+answers it will reject. For long answers the data argues against it: on GSM8K the first 5 or 20 tokens
+predicted correctness no better than a coin flip (0.526 and 0.525, against 0.720 for the whole answer). Also, a provider failure after token N can no longer be
 hidden by failing over.
 
 ## 3. When does routing save money?
@@ -38,7 +49,8 @@ costs `S` and `L` per question, routing is cheaper than the large model alone wh
     S + e * L < L      so      e < 1 - S / L
 
 where `e` is the escalation rate. `results.json` reports this break-even rate per dataset from
-measured token counts. Money is rarely the tight limit. Latency is: every escalated user waits for
+measured token counts. It was 83% to 88%, far above the 24% to 30% actually escalated. Money is rarely
+the tight limit. Latency is: every escalated user waits for
 both models.
 
 The formula assumes escalated questions cost the same as the average one. The measured savings in

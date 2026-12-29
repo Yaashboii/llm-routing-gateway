@@ -73,13 +73,34 @@ async def drive(client, users, seconds):
                 status, about = r.status_code, r.json().get("gateway", {})
             except httpx.HTTPError as err:
                 status, about = type(err).__name__, {}
-            expected = DELAY[SMALL] + (DELAY[LARGE] if n % 10 < 3 else 0)
-            latency = time.perf_counter() - t
-            results.append((status, about.get("route"), latency, latency - expected))
+            results.append((status, about.get("route"), time.perf_counter() - t))
 
     began = time.perf_counter()
     await asyncio.gather(*(worker() for _ in range(users)))
     return results, time.perf_counter() - began
+
+
+async def overhead(client, pairs=100):
+    """Time the same question sent straight to the provider and through the gateway, one
+    at a time and alternating, so both see the same machine conditions."""
+    direct, through = [], []
+    for _ in range(pairs):
+        n = next(numbers) // 10 * 10 + 5  # a question the small model keeps
+        body = {"model": "small", "messages": [{"role": "user", "content": f"x{n} {n}"}]}
+        t = time.perf_counter()
+        await client.post(f"http://127.0.0.1:{SMALL}/v1/chat/completions", json=body)
+        direct.append(time.perf_counter() - t)
+        body["temperature"] = 0.5  # skips the cache
+        t = time.perf_counter()
+        (await client.post(f"{URL}/v1/chat/completions", json=body)).raise_for_status()
+        through.append(time.perf_counter() - t)
+    return {
+        "pairs": pairs,
+        "direct_p50_ms": at(direct, 50),
+        "gateway_p50_ms": at(through, 50),
+        "added_p50_ms": round(at(through, 50) - at(direct, 50), 1),
+        "added_p99_ms": round(at(through, 99) - at(direct, 99), 1),
+    }
 
 
 def at(values, q):
@@ -99,6 +120,8 @@ async def main():
             for port in (SMALL, LARGE, GATEWAY):
                 await wait_up(client, port)
             await drive(client, 5, 1)  # warm up
+            report["overhead"] = await overhead(client)
+            print(report["overhead"], flush=True)
             for users in (1, 10, 25, 50):
                 rows, took = await drive(client, users, 7)
                 row = {
@@ -108,8 +131,6 @@ async def main():
                     "per_second": round(len(rows) / took, 1),
                     "p50_ms": at([r[2] for r in rows], 50),
                     "p99_ms": at([r[2] for r in rows], 99),
-                    "added_p50_ms": at([r[3] for r in rows], 50),
-                    "added_p99_ms": at([r[3] for r in rows], 99),
                 }
                 report["load"].append(row)
                 print(row, flush=True)

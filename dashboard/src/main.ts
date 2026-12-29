@@ -108,7 +108,7 @@ async function refresh(): Promise<boolean> {
     ["Escalated", pct(stats.escalation_rate)],
     ["Median response", ms(stats.latency_ms.p50)],
     ["Slowest 1%", ms(stats.latency_ms.p99)],
-    ["Added by the gateway", ms(stats.overhead_ms.p50)],
+    ["Gateway processing", ms(stats.overhead_ms.p50)],
     ["Requests", stats.requests.toLocaleString()],
     ["Failed", stats.failed.toLocaleString()],
   ];
@@ -126,7 +126,7 @@ async function refresh(): Promise<boolean> {
     `Small: ${stats.small_model}. Large: ${stats.large_model}. Escalates when ${stats.signal} token ` +
     `probability is below ${stats.threshold}. Spent today: $${stats.spent_today_usd.toFixed(4)} of ` +
     `$${stats.budget_usd}. For answers the small model kept, the large model's cost is an estimate ` +
-    `from the small model's token counts. ${stats.prices_note}`;
+    `from the small model's token counts. Cache hits are not counted as savings. ${stats.prices_note}`;
   fillTable(
     $("requests"),
     ["Route", "Time", "Confidence", "Response", "Cost", "Status"],
@@ -209,6 +209,10 @@ async function showEvaluation(): Promise<void> {
       `${(100 * r.gain_ci95[0]).toFixed(1)} to ${(100 * r.gain_ci95[1]).toFixed(1)} pts`,
       pct(r.cost_saved),
     ]);
+  }
+  if (!rows.length) {
+    $("eval-intro").textContent = "The evaluation has not been run yet.";
+    return;
   }
   $("eval-intro").textContent =
     `Measured offline on ${questions} test questions with Qwen2.5 1.5B as the small model and 7B as ` +

@@ -1,0 +1,75 @@
+{
+ "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+ "cores": 12,
+ "load": [
+  {
+   "users": 1,
+   "requests": 35,
+   "failed": 0,
+   "per_second": 5.0,
+   "p50_ms": 124.8,
+   "p99_ms": 461.1
+  },
+  {
+   "users": 10,
+   "requests": 302,
+   "failed": 0,
+   "per_second": 41.5,
+   "p50_ms": 147.4,
+   "p99_ms": 499.0
+  },
+  {
+   "users": 25,
+   "requests": 682,
+   "failed": 0,
+   "per_second": 91.8,
+   "p50_ms": 175.0,
+   "p99_ms": 547.6
+  },
+  {
+   "users": 50,
+   "requests": 1119,
+   "failed": 0,
+   "per_second": 149.0,
+   "p50_ms": 213.7,
+   "p99_ms": 648.0
+  }
+ ],
+ "outages": [
+  {
+   "killed": "small",
+   "requests": 238,
+   "failed": 0,
+   "statuses": {
+    "200": 238
+   },
+   "routes": {
+    "small": 149,
+    "escalated": 65,
+    "small_failed": 24
+   },
+   "p99_ms": 4522.0
+  },
+  {
+   "killed": "large",
+   "requests": 308,
+   "failed": 0,
+   "statuses": {
+    "200": 308
+   },
+   "routes": {
+    "small": 215,
+    "escalated": 68,
+    "large_failed": 25
+   },
+   "p99_ms": 3878.5
+  }
+ ],
+ "overhead": {
+  "pairs": 100,
+  "direct_p50_ms": 109.4,
+  "gateway_p50_ms": 116.8,
+  "added_p50_ms": 7.4,
+  "added_p99_ms": 7.6
+ }
+}

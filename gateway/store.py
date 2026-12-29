@@ -56,7 +56,8 @@ class Store:
         served = [r for r in rows if r["status"] == 200]
         fresh = [r for r in served if not r["cached"]]
         cost = sum(r["cost_usd"] for r in rows)
-        baseline = sum(r["baseline_usd"] for r in served)
+        # Cache hits are left out: a gateway with only the large model could cache too.
+        baseline = sum(r["baseline_usd"] for r in fresh)
         return {
             "requests": len(rows),
             "served": len(served),

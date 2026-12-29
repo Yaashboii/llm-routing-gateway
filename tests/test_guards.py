@@ -128,6 +128,15 @@ def test_stats_add_up():
     assert stats["saved_share"] < 0  # escalating everything costs more than the large model alone
 
 
+def test_cache_hits_do_not_count_as_routing_savings():
+    c, _ = client()
+    c.post("/v1/chat/completions", json=BODY, headers=AUTH)
+    before = c.get("/api/stats", headers=AUTH).json()["saved_share"]
+    c.post("/v1/chat/completions", json=BODY, headers=AUTH)
+    after = c.get("/api/stats", headers=AUTH).json()
+    assert (after["cached"], after["saved_share"]) == (1, before)
+
+
 ENV = {"SMALL_MODEL": "s", "LARGE_MODEL": "l", "PROVIDER_BASE_URL": "http://x"}
 
 
